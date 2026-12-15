@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Look Up</title>
+<meta name="claude:search" content="A living sky above a small city skyline that follows the real time and weather. By day the sun crosses and clouds drift or rain; after sunset the moon, stars and lit windows appear with a constellation guide for the month. Similar to a weather scene or planetarium diorama. Controls let you test any time, weather or month.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500&display=swap">
+<style>
+:root{--day:1;--glow:0;--night:0;--clouds:.5;--rain:0;--ink:#10213a;--accent:#8fb8ff;--sx:50;--sy:40;--mx:50;--my:40}
+html,body{height:100%;margin:0}
+body{overflow:hidden;background:#070a1f;color:var(--ink);font-family:Fraunces,Georgia,serif;transition:color 2s}
+body[data-mode="night"]{--ink:#eef1ff}
+#sky{position:relative;height:100%;overflow:hidden}
+.layer{position:absolute;inset:0}
+
+.night{background:linear-gradient(#050818,#141a45 70%,#2a2f6b)}
+.day{background:linear-gradient(#3f8fe0,#9ccdf2 65%,#d8eefc);opacity:var(--day)}
+.glow{background:linear-gradient(transparent 30%,#ff9d6c 85%,#ffd0a0);opacity:var(--glow)}
+.haze{background:#8a97a8;opacity:calc(var(--clouds)*.5*var(--day))}
+.orb{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+.sun{width:72px;height:72px;left:calc(var(--sx)*1%);top:calc(var(--sy)*1%);background:radial-gradient(circle,#fff6d0 30%,#ffd36b 58%,rgba(255,211,107,0) 72%);opacity:calc(var(--day)*(1 - var(--clouds)*.5))}
+.moon{width:42px;height:42px;left:calc(var(--mx)*1%);top:calc(var(--my)*1%);background:#f3f1e6;box-shadow:0 0 34px 8px rgba(235,238,255,.25);opacity:calc(var(--night)*(1 - var(--clouds)*.6))}
+
+#stars{opacity:calc(var(--night)*(1 - var(--clouds)*.7))}
+#stars i{position:absolute;border-radius:50%;background:#fff;opacity:0;transition:opacity 2.5s}
+#stars i.on{opacity:.9;animation:tw 4s ease-in-out infinite}
+@keyframes tw{50%{opacity:.35}}
+
+.cloud{position:absolute;top:var(--y);left:calc(var(--p)*130% - 25%);width:var(--w);height:calc(var(--w)*.26);border-radius:50%;background:#fff;filter:blur(14px);opacity:0;transition:opacity 3s}
+.cloud::before,.cloud::after{content:"";position:absolute;background:inherit;border-radius:50%}
+.cloud::before{width:55%;height:150%;left:14%;top:-70%}
+.cloud::after{width:40%;height:120%;left:52%;top:-45%}
+.cloud.on{opacity:calc(var(--day)*.9)}
+
+#city{position:absolute;left:0;bottom:0;display:block}
+.b-night{fill:#151b38}.b-day{fill:#7d90b0;opacity:var(--day)}
+.f-night{fill:#0c1124}.f-day{fill:#46587a;opacity:var(--day)}
+.f-wet{fill:#080c18;opacity:calc(var(--rain)*.5)}
+.win{fill:#ffd98a;opacity:clamp(0,calc((var(--night) - var(--t))*5),1)}
+.win.a{fill:var(--accent)}
+.shine{fill:#b9c8ff;opacity:calc(var(--rain)*.6)}
+.beacon{fill:#ff4d4d;animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{0%,60%{opacity:.15}80%{opacity:1}100%{opacity:.15}}
+.car{position:absolute;bottom:0;left:-12px;width:7px;height:2px;border-radius:2px;background:#fff2c0;box-shadow:0 0 6px 2px rgba(255,220,150,.6);opacity:var(--night);animation:driveR linear infinite}
+.car.l{background:#ff6a5a;box-shadow:0 0 6px 2px rgba(255,90,70,.5);left:auto;right:-12px;animation-name:driveL}
+@keyframes driveR{to{transform:translateX(calc(100vw + 24px))}}
+@keyframes driveL{to{transform:translateX(calc(-100vw - 24px))}}
+.fog{position:absolute;left:0;right:0;bottom:0;height:34vh;background:linear-gradient(transparent,#b9c4d6);opacity:calc(var(--clouds)*.5*var(--day) + var(--clouds)*.2*var(--night));pointer-events:none}
+.rain{background:repeating-linear-gradient(104deg,transparent 0 14px,rgba(255,255,255,.4) 14px 15px,transparent 15px 34px);background-size:200px 200px;animation:fall .6s linear infinite;opacity:calc(var(--rain)*var(--day)*.7);pointer-events:none}
+@keyframes fall{to{background-position:-40px 200px}}
+
+header{position:absolute;left:5vw;top:calc(env(safe-area-inset-top,0px) + 28px);max-width:min(560px,60vw)}
+h1{margin:0;font-weight:300;font-size:clamp(1.9rem,5.2vw,3.8rem);line-height:1.08;letter-spacing:-.01em}
+#status{margin:14px 0 0;font-size:.95rem;line-height:1.5;max-width:42ch;opacity:.9}
+.guide{position:absolute;right:5vw;top:20vh;width:min(320px,42vw);color:#eef1ff;opacity:max(0,calc(var(--night)*2 - 1));pointer-events:none;transition:opacity .4s}
+body[data-mode="night"] .guide{pointer-events:auto}
+.guide svg{width:100%;display:block;overflow:visible}
+.guide line{stroke:var(--accent);stroke-width:.7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s ease forwards}
+.guide circle{fill:#fff}
+@keyframes draw{to{stroke-dashoffset:0}}
+h2{margin:10px 0 4px;font-weight:500;font-size:1.4rem}
+#cnote{margin:0 0 12px;font-size:.95rem;line-height:1.5}
+#tabs{display:flex;gap:8px;flex-wrap:wrap}
+#tabs button{font:inherit;font-size:.9rem;color:inherit;background:transparent;border:1px solid #8c97d6;border-radius:99px;padding:6px 14px;cursor:pointer}
+#tabs button[aria-pressed="true"]{background:#eef1ff;color:#141a45;border-color:#eef1ff}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid #ffd0a0;outline-offset:2px}
+
+.test{position:absolute;left:3vw;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(10,14,30,.78);color:#cfd6ee;font:12px/1 system-ui,sans-serif;max-width:94vw}
+.test select,.test input,.test button,.test summary{font:inherit;color:#eef1ff;background:#1a2040;border:1px solid #3a4280;border-radius:6px;padding:6px 8px;cursor:pointer}
+@media (max-width:700px){
+ header{max-width:90vw}
+ .guide{right:auto;left:5vw;width:60vw;top:auto;bottom:38vh}
+ .guide h2{margin-top:6px}
+}
+@media (prefers-reduced-motion:reduce){.rain,.beacon,.car,#stars i.on{animation:none}.guide line{animation:none;stroke-dashoffset:0}}
+</style>
+</head>
+<body data-mode="day">
+<main id="sky">
+ <div class="layer night"></div>
+ <div class="layer day"></div>
+ <div class="layer glow"></div>
+ <div class="layer haze"></div>
+ <div class="layer" id="stars"></div>
+ <div class="orb sun"></div>
+ <div class="orb moon"></div>
+ <div class="layer" id="clouds"></div>
+ <svg id="city" aria-hidden="true"></svg>
+ <div id="cars"></div>
+ <div class="fog"></div>
+ <div class="layer rain"></div>
+
+ <header>
+  <h1 id="line">Weather is passing through.</h1>
+  <p id="status"></p>
+ </header>
+
+ <aside class="guide" aria-label="Constellation guide">
+  <svg id="map" viewBox="0 0 100 100" role="img" aria-label="Constellation diagram"></svg>
+  <h2 id="cname"></h2>
+  <p id="cnote"></p>
+  <div id="tabs"></div>
+ </aside>
+
+ <div class="test">
+  <label>Test a moment <input type="time" id="tt"></label>
+  <select id="tw" aria-label="Weather"><option value="">Weather: auto</option><option>clear</option><option>cloudy</option><option>rain</option></select>
+  <select id="tm" aria-label="Month"><option value="">Month: today</option></select>
+  <button id="live" type="button">Back to live</button>
+ </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const R = document.documentElement.style;
+const q = new URLSearchParams(location.search);
+let t0 = Date.now(), live = null, sun = null, picked = 0, lastMonth = -1, lastMode = "", lastStars = -1;
+
+const SUN = [[7.2,17],[6.9,17.6],[7,19.1],[6.3,19.6],[5.7,20],[5.4,20.4],[5.5,20.3],[6,19.8],[6.5,19],[7,18.2],[6.6,16.7],[7,16.5]];
+
+const CON = {
+ orion:{n:"Orion",col:"#8fb8ff",note:"Find the three stars in a row. That’s the belt. Everything else hangs from it.",
+  p:[[51,15],[40,25],[62,28],[46,48],[51,46],[56,44],[40,72],[64,70]],l:[[0,1],[0,2],[1,3],[2,5],[3,4],[4,5],[3,6],[5,7]]},
+ cass:{n:"Cassiopeia",col:"#d6a8ff",note:"A wide W sitting high in the north. Look opposite the Big Dipper.",
+  p:[[10,40],[30,65],[50,45],[70,68],[90,35]],l:[[0,1],[1,2],[2,3],[3,4]]},
+ dipper:{n:"Big Dipper",col:"#ffd78a",note:"A ladle with a bent handle. The two stars at the end of the bowl point toward Polaris.",
+  p:[[80,30],[78,52],[55,58],[52,40],[32,38],[18,42],[5,55]],l:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]]},
+ scorpius:{n:"Scorpius",col:"#ff8f8f",note:"A curved tail with a red star, Antares, near its heart. Low in the southern sky.",
+  p:[[70,10],[62,20],[55,32],[48,42],[42,55],[40,68],[46,80],[58,86],[68,80],[70,70]],l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,8],[8,9]]},
+ lyra:{n:"Lyra",col:"#9ff0d0",note:"Vega is one of the brightest stars overhead. A small parallelogram hangs beneath it.",
+  p:[[50,15],[42,40],[62,42],[44,68],[60,70]],l:[[0,1],[0,2],[1,2],[1,3],[2,4],[3,4]]}
+};
+const MONTH = [["orion","cass"],["orion","cass"],["dipper","orion"],["dipper","cass"],["dipper","scorpius"],["scorpius","lyra"],
+ ["scorpius","lyra"],["scorpius","lyra"],["lyra","cass"],["cass","lyra"],["cass","orion"],["orion","cass"]];
+
+const S = 140, starEls = [];
+for (let i = 0; i < S; i++) {
+ const s = document.createElement("i"), z = Math.random()*2 + 1;
+ s.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*62}%;width:${z}px;height:${z}px;animation-delay:${Math.random()*4}s`;
+ $("stars").append(s); starEls.push(s);
+}
+
+const CL = [];
+for (let i = 0; i < 9; i++) {
+ const c = document.createElement("div");
+ c.className = "cloud";
+ c.style.cssText = `--y:${6 + (i*9)%40}%;--w:${150 + (i*53)%170}px`;
+ c.dataset.o = (i*0.37)%1; c.dataset.m = 1 + i%3;
+ $("clouds").append(c); CL.push(c);
+}
+
+[[0,26],[9,34],[4,22,1],[14,40,1]].forEach(([delay, dur, left]) => {
+ const c = document.createElement("div");
+ c.className = "car" + (left ? " l" : "");
+ c.style.cssText = `animation-duration:${dur}s;animation-delay:-${delay}s`;
+ $("cars").append(c);
+});
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function city() {
+ const W = innerWidth, H = Math.round(Math.min(innerHeight*.32, 280)), r = rng(7), s = H*.92, lm = W*.62;
+ const svg = $("city");
+ svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
+ let back = "", front = "", wins = "", x = 0, placed = false;
+ while (x < W) { const w = 30 + r()*40, h = H*(.22 + r()*.34); back += `M${x.toFixed(1)} ${H}V${(H-h).toFixed(1)}h${w.toFixed(1)}V${H}Z`; x += w + r()*5; }
+ x = -10;
+ while (x < W) {
+  const w = 36 + r()*48;
+  if (!placed && x + w > lm - 45) {
+   placed = true;
+   const T = [[40,.38],[30,.55],[20,.72],[10,.82],[4,.88],[1,.97]];
+   let d = `M${lm-40} ${H}`;
+   T.forEach(([hw, ht], i) => { d += (i ? `H${lm-hw}` : "") + `V${(H-ht*s).toFixed(1)}`; });
+   for (let i = T.length - 1; i >= 0; i--) { const [hw, ht] = T[i]; d += `H${lm+hw}`; if (i) d += `V${(H-T[i-1][1]*s).toFixed(1)}`; }
+   front += d + `V${H}Z`;
+   wins += `<circle class="beacon" cx="${lm}" cy="${(H-.97*s-3).toFixed(1)}" r="2.4"/>`;
+   x = lm + 45; continue;
+  }
+  const h = H*(.3 + r()*.42);
+  front += `M${x.toFixed(1)} ${H}V${(H-h).toFixed(1)}h${w.toFixed(1)}V${H}Z`;
+  for (let wx = x + 6; wx < x + w - 8; wx += 9)
+   for (let wy = H - h + 9; wy < H - 10; wy += 12)
+    if (r() > .35) wins += `<rect class="win${r() > .92 ? " a" : ""}" x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="4" height="6" style="--t:${(r()*.8).toFixed(2)}"/>`;
+  x += w + r()*4;
+ }
+ svg.innerHTML = `<defs><path id="back" d="${back}"/><path id="front" d="${front}"/></defs>
+  <use href="#back" class="b-night"/><use href="#back" class="b-day"/>
+  <use href="#front" class="f-night"/><use href="#front" class="f-day"/><use href="#front" class="f-wet"/>
+  ${wins}<rect class="shine" x="0" y="${H-3}" width="${W}" height="3"/>`;
+}
+city();
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(city, 150); });
+
+function now() {
+ const d = new Date();
+ if (q.get("time")) {
+  const [h, m] = q.get("time").split(":").map(Number);
+  d.setHours(h || 0, m || 0, 0, 0);
+  d.setTime(d.getTime() + Date.now() - t0);
+ }
+ if (q.get("month")) d.setMonth(+q.get("month") - 1, 15);
+ return d;
+}
+
+function weather(d) {
+ const w = q.get("weather");
+ if (w === "clear") return {c:.08, r:0, src:"set to clear"};
+ if (w === "cloudy") return {c:.75, r:0, src:"set to cloudy"};
+ if (w === "rain") return {c:.95, r:1, src:"set to rain"};
+ if (live) return live;
+ const x = Math.sin(d.getDate()*12.9898 + d.getHours()*78.233)*43758.5453, r = x - Math.floor(x);
+ return {c:r, r:r > .8 ? 1 : 0, src:"simulated from the date"};
+}
+
+async function getSky() {
+ try {
+  const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=40.93&longitude=-73.90&current=cloud_cover,precipitation&daily=sunrise,sunset&timezone=auto");
+  const j = await res.json();
+  live = {c:j.current.cloud_cover/100, r:j.current.precipitation > 0 ? 1 : 0, src:"live from Open-Meteo"};
+  const hr = s => { const t = s.split("T")[1].split(":"); return +t[0] + t[1]/60; };
+  sun = [hr(j.daily.sunrise[0]), hr(j.daily.sunset[0])];
+ } catch (e) { /* keep simulated weather */ }
+}
+
+const fmt = x => { let h = Math.floor(x), m = Math.round((x - h)*60); if (m === 60) { h++; m = 0; }
+ return ((h + 11)%12 + 1) + ":" + String(m).padStart(2, "0") + (h%24 < 12 ? " AM" : " PM"); };
+const cl = x => Math.min(1, Math.max(0, x));
+
+function tick() {
+ const d = now(), mo = d.getMonth();
+ const h = d.getHours() + d.getMinutes()/60 + d.getSeconds()/3600;
+ const [rise, set] = (q.get("month") ? null : sun) || SUN[mo];
+ const w = weather(d);
+
+ const day = cl((h - (rise - .75))/1.5) * (1 - cl((h - (set - .75))/1.5));
+ R.setProperty("--day", day.toFixed(3));
+ R.setProperty("--night", (1 - day).toFixed(3));
+ R.setProperty("--glow", (1 - Math.abs(2*day - 1)).toFixed(3));
+ R.setProperty("--clouds", w.c);
+ R.setProperty("--rain", w.r);
+
+ /* Sun crosses by day, moon crosses by night */
+ const sp = cl((h - rise)/(set - rise)), nh = h >= set ? h - set : h + 24 - set, mp = cl(nh/(24 - (set - rise)));
+ R.setProperty("--sx", (8 + 84*sp).toFixed(2)); R.setProperty("--sy", (62 - 46*Math.sin(Math.PI*sp)).toFixed(2));
+ R.setProperty("--mx", (8 + 84*mp).toFixed(2)); R.setProperty("--my", (62 - 42*Math.sin(Math.PI*mp)).toFixed(2));
+
+ const drift = (d.getMinutes() + d.getSeconds()/60)/60, n = Math.round(w.c*CL.length);
+ CL.forEach((c, i) => {
+  c.style.setProperty("--p", ((drift*c.dataset.m + +c.dataset.o)%1).toFixed(4));
+  c.classList.toggle("on", i < n);
+ });
+
+ const mode = day > .5 ? "day" : "night";
+ if (mode !== lastMode) {
+  lastMode = mode;
+  document.body.dataset.mode = mode;
+  $("line").textContent = mode === "day" ? "Weather is passing through." : "The sky was already full.";
+ }
+
+ const out = mode === "night" ? Math.min(S, 14 + Math.floor((Date.now() - t0)/2000)) : 0;
+ if (out !== lastStars) { lastStars = out; starEls.forEach((s, i) => s.classList.toggle("on", i < out)); }
+
+ if (mo !== lastMonth) { lastMonth = mo; picked = 0; buildTabs(mo); }
+
+ $("status").textContent = mode === "day"
+  ? `Clouds ${Math.round(w.c*100)}%${w.r ? ", raining" : ""}. Weather is ${w.src}. Sunset is at ${fmt(set)}.`
+  : `Sunset was at ${fmt(set)}. ${out} of ${S} stars are out so far.${w.c > .6 ? " Clouds are hiding most of them." : ""}`;
+}
+
+function buildTabs(mo) {
+ $("tabs").innerHTML = "";
+ MONTH[mo].forEach((k, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = CON[k].n;
+  b.onclick = () => { picked = i; draw(mo); };
+  $("tabs").append(b);
+ });
+ draw(mo);
+}
+function draw(mo) {
+ const c = CON[MONTH[mo][picked]];
+ R.setProperty("--accent", c.col);
+ $("map").innerHTML = c.l.map(([a, b], i) =>
+  `<line pathLength="1" x1="${c.p[a][0]}" y1="${c.p[a][1]}" x2="${c.p[b][0]}" y2="${c.p[b][1]}" style="animation-delay:${i*.18}s"/>`).join("")
+  + c.p.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="1.6"/>`).join("");
+ $("cname").textContent = c.n; $("cnote").textContent = c.note;
+ [...$("tabs").children].forEach((b, i) => b.setAttribute("aria-pressed", i === picked));
+}
+
+function setQ(k, v) {
+ v ? q.set(k, v) : q.delete(k);
+ try { history.replaceState(null, "", "?" + q); } catch (e) {}
+}
+for (let m = 1; m <= 12; m++) $("tm").add(new Option(new Date(2026, m - 1, 1).toLocaleString("en-US", {month:"long"}), m));
+const d0 = new Date();
+$("tt").value = q.get("time") || String(d0.getHours()).padStart(2, "0") + ":" + String(d0.getMinutes()).padStart(2, "0");
+$("tw").value = q.get("weather") || ""; $("tm").value = q.get("month") || "";
+$("tt").onchange = e => { setQ("time", e.target.value); t0 = Date.now(); tick(); };
+$("tw").onchange = e => { setQ("weather", e.target.value); tick(); };
+$("tm").onchange = e => { setQ("month", e.target.value); tick(); };
+$("live").onclick = () => { ["time","weather","month"].forEach(k => setQ(k, "")); $("tw").value = ""; $("tm").value = ""; t0 = Date.now(); tick(); };
+
+getSky(); setInterval(getSky, 600000);
+tick(); setInterval(tick, 1000);
+</script>
+</body>
+</html>
